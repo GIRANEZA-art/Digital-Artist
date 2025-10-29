@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GentilPortfolio.com</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    /* ====== Basic Reset ====== */
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background:#060607; /* deep black background as requested */
+      color:#e6e6e6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      perspective:1200px; /* for 3D scene */
+      overflow-x:hidden;
+    }
+
+    /* ====== Layout ====== */
+    .container{max-width:1100px;margin:30px auto;padding:20px}
+
+    /* ====== Navigation ====== */
+    nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{
+      width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#7b61ff,#2bd6ff);
+      display:flex;align-items:center;justify-content:center;font-weight:700;color:#060607;transform:translateZ(40px);
+      box-shadow:0 10px 30px rgba(43,214,255,0.08), 0 4px 10px rgba(123,97,255,0.06);
+    }
+    .navlinks{display:flex;gap:14px}
+    .navlinks button{background:transparent;border:0;color:inherit;padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:600;transform:translateZ(30px)}
+    .navlinks button.active{background:rgba(255,255,255,0.04);box-shadow:0 8px 20px rgba(0,0,0,0.6);}
+
+    /* ====== 3D Card for Home Info ====== */
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:18px;padding:26px;min-height:180px;box-shadow:0 20px 40px rgba(0,0,0,0.6);
+      transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.9,.2,1);
+      will-change:transform;backdrop-filter:blur(6px);
+    }
+    .card:hover{transform:translateY(-8px) rotateX(4deg) rotateY(-6deg)}
+
+    .profile{display:flex;gap:18px;align-items:center}
+    .avatar{width:110px;height:110px;border-radius:16px;overflow:hidden;flex-shrink:0;box-shadow:0 8px 30px rgba(0,0,0,0.6);transform:translateZ(60px)}
+    .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+
+    .me{flex:1}
+    h1{font-size:22px;margin-bottom:6px}
+    p.lead{opacity:.9}
+
+    /* ====== Social Buttons ====== */
+    .socials{display:flex;gap:10px;margin-top:14px}
+    .socials a{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:700;background:rgba(255,255,255,0.02)}
+
+    /* ====== Sections ====== */
+    section{display:none}
+    section.active{display:block}
+
+    /* ====== Gallery (Galilee) ====== */
+    .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}
+    .thumb{border-radius:12px;overflow:hidden;cursor:pointer;transform-style:preserve-3d;transition:transform .45s ease, box-shadow .3s;box-shadow:0 8px 30px rgba(0,0,0,0.55)}
+    .thumb img{display:block;width:100%;height:200px;object-fit:cover}
+    .thumb:hover{transform:translateY(-8px) rotateX(6deg) rotateY(-6deg);box-shadow:0 30px 60px rgba(0,0,0,0.7)}
+
+    /* Modal view for big image */
+    .viewer{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg, rgba(0,0,0,0.5), rgba(0,0,0,0.8));backdrop-filter:blur(6px);z-index:60;padding:26px;visibility:hidden;opacity:0;transition:opacity .28s, visibility .28s}
+    .viewer.show{visibility:visible;opacity:1}
+    .viewer-card{width:min(1000px,95%);height:min(80vh,760px);background:linear-gradient(120deg,#0a0a0b, #0f0f12);border-radius:18px;padding:18px;display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:center;transform-style:preserve-3d;transform:translateZ(40px)}
+    .viewer-card img{width:100%;height:100%;object-fit:cover;border-radius:12px}
+    .viewer-info{padding:8px 6px;color:#ddd}
+    .viewer-info h2{margin-bottom:8px}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;border:0;cursor:pointer;font-weight:700}
+    .btn.ghost{background:transparent;color:#fff}
+    .btn.primary{background:linear-gradient(90deg,#2bd6ff,#7b61ff);color:#060607}
+
+    /* ====== Contact Section ====== */
+    .contact-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+
+    /* ====== small screens ====== */
+    @media(max-width:800px){
+      .gallery{grid-template-columns:repeat(1,1fr)}
+      .viewer-card{grid-template-columns:1fr;}
+    }
+
+    /* ====== subtle floating lights 3D background ====== */
+    .bg-orbit{position:fixed;inset:0;z-index:-1;pointer-events:none}
+    .orb{position:absolute;border-radius:50%;filter:blur(40px);opacity:.09;mix-blend-mode:screen}
+    .orb.a{width:420px;height:420px;background:#7b61ff;left:6%;top:10%}
+    .orb.b{width:320px;height:320px;background:#2bd6ff;right:10%;top:20%}
+    .orb.c{width:260px;height:260px;background:#ff7bb6;left:30%;bottom:12%}
+
+    /* small helper */
+    .muted{opacity:.75}
+
+
+
+    .avatar {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%; /* makes it round */
+  overflow: hidden;   /* keeps image inside circle */
+  margin: 20px auto;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* makes sure the image fills the circle */
+}
+
+.avatar:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 15px rgba(0,0,0,0.5);
+}
+
+.tagline {
+  font-size: 12px;
+  color: #000; /* change to white if your background is dark */
+  margin-top: 5px;
+  text-align: center;
+  font-family: Arial, sans-serif;
+}
+
+  </style>
+</head>
+<body>
+  <div class="bg-orbit">
+    <div class="orb a"></div>
+    <div class="orb b"></div>
+    <div class="orb c"></div>
+  </div>
+
+  <div class="container">
+    <nav>
+      <div class="brand">
+        <div class="logo">GP</div>
+        <div>
+          <div style="font-weight:800">Alain Gentil — Personal Site</div>
+          <div class="muted" style="font-size:12px">GentilPortfolio - Digital Artist</div>
+        </div>
+      </div>
+
+      <div class="navlinks">
+        <button class="nav-btn active" data-target="home">Home</button>
+        <button class="nav-btn" data-target="galilee">Gallery </button>
+        <button class="nav-btn" data-target="contact">Contact</button>
+        <!-- <button class="nav-btn" data-target="avatar">Avatar</button> -->
+      </div>
+    </nav>
+
+    <!-- HOME -->
+    <section id="home" class="active">
+      <div class="card">
+        <div class="profile">
+          <div class="avatar"><img src="logo.jpg" alt="avatar"></div>
+          <div class="me">
+            <h1>Hey, I’m Gentil A Visual Artist AT VVA  </h1>
+            <p class="lead">I make art when words don’t work. I mix normal painting and digital stuff to show feelings, ideas, and stories. Every piece I do shows a bit of me, sometimes bold, sometimes calm, always creative.
+I like exploring themes like nature, tech, money, and life lessons, and I use colors, shapes, and designs to bring them to life. My art is inspired by Rwanda, the world around me, and the bigger picture of life. I also experiment with digital art and collect pieces that inspire me so I can keep growing as an artist.
+I want my art to be a bridge between real life and imagination, where each piece has a story you can feel.
+</p>
+
+            <div class="socials">
+              <a href="#contact" onclick="goTo('contact')"><i class="fas fa-address-book"></i>  Contact</a>
+              <a href="#galilee" onclick="goTo('galilee')"><i class="fas fa-images"></i> Gallery </a>
+            </div>
+
+            <div style="margin-top:12px" class="muted">Bio:
+ Art is my voice when words don’t work. I make art pieces that show feelings, imagination, and ideas that matter to me.</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px" class="card">
+        <h3>Website Overview</h3>
+        <p class="muted">Welcome to my art world. Here you’ll see my paintings and digital work that explore stories, feelings, dreams, and ideas. Every color, line, and experiment shows who I am and what I think art can do to connect people, inspire them, and make them think.
+Take your time, look around, and feel the story behind each piece. This isn’t just a websiteit’s my journey as an artist, captured in pixels, paint, and passion.
+</p>
+      </div>
+    </section>
+
+    <!-- GALILEE (Gallery) -->
+    <section id="galilee">
+      <div class="card">
+        <h2>Gallery (Click to expand)</h2>
+        <div class="gallery" id="gallery">
+
+          <div class="thumb" data-title="1. Forex Market Art Piece" data-desc="Art Piece Name: Rising Franc  =>
+In this final art piece, my theme was the forex market. I did research and experimented with different ideas before creating this piece. I wanted it to show that the Rwandan currency can grow and potentially compete with the US dollar. This artwork reflects a friendly competition between Rwanda and the United States, while being inspired mainly by Rwandan culture.
+I chose the forex market as my theme because money is important it gives freedom and helps us live our lives. 
+But the Bible reminds us in 1 Timothy 6:10, “For the love of money is a root of all kinds of evil.” This means that money itself isn’t bad, but loving it too much is dangerous. My artwork is meant to inspire hope for economic growth while keeping this truth in mind."  data-src="art2.jpg">
+            <img src="art2.jpg" alt="foto1">
+          </div>
+
+          <div class="thumb" data-title="Water theme " data-desc="Art Piece Name: The Peaceful Waters =>
+For this final piece, my theme was water. I used printmaking techniques to bring this idea to life. I studied other artists, experimented with my own techniques, and finally created a piece that shows calm and peace.
+I love water and think it’s amazing how God created it. It’s essential in our daily lives, and I wanted my artwork to show the respect and love I have for it. This reminds me of Psalm 23:2, which says, “He leads me beside still waters; He restores my soul.” I hope viewers feel the same calm and peace I wanted to express through this piece.
+" img data-src="art1.jpg">
+            <img src="art1.jpg" alt="foto2">
+          </div>
+
+          <div class="thumb" data-title="3. Science & Technology in Textiles Art Piece" data-desc="Art Piece Name: The 3D Cubic Motherboard =>
+My final piece explores science and technology in textiles. I researched different artists, experimented with ideas, and developed this 3D cubic motherboard design. I wanted my art to show how technology and creativity come together.
+This artwork highlights the beauty of technology, but I also want viewers to remember that our knowledge is a gift from God, not just our own power. As it says in Proverbs 2:6, “For the Lord gives wisdom; from His mouth comes knowledge and understanding.” My art reminds us to appreciate both human creativity and God’s wisdom behind i
+" data-src="art3.jpg">
+            <img src="art3.jpg" alt="art3.jpg">
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact">
+      <div class="card">
+        <h2>Connect with Gentil</h2>
+        <p class="muted">explore my art Connect with me on Instagram, Facebook, X, YouTube, or WhatsApp.</p>
+
+        <div class="contact-list">
+          <a class="btn" href="https://www.instagram.com/alaingentil70/" target="_blank"><i class="fab fa-instagram"></i>Instagram</a>
+          <a class="btn" href="https://tiktok.com/" target="_blank"><i class="fab fa-tiktok"></i> TikTok</a>
+          <a class="btn" href="https://twitter.com/" target="_blank"><i class="fab fa-twitter"></i> X / Twitter</a>
+          <a class="btn" href="https://youtube.com/" target="_blank"><i class="fab fa-youtube"></i> YouTube</a>
+          <a class="btn" href="https://wa.me/+250782775610" target="_blank"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+    <!-- <section id="avatar">
+      <div class="card">
+    Avatar Section
+<div class="avatar">
+  <img src="your-photo.jpg" alt="Gentil Alain">
+  <p class="tagline">Digital Artist & Creator</p>
+</div>
+
+      </div>
+    </section> -->
+
+  <!-- Viewer modal -->
+  <div id="viewer" class="viewer" role="dialog" aria-hidden="true">
+    <div class="viewer-card">
+      <div class="viewer-media"><img id="viewer-img" src="" alt="big view"></div>
+      <div class="viewer-info">
+        <h2 id="viewer-title">Title</h2>
+        <p id="viewer-desc">Description</p>
+        <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn primary" id="btn-back">Back</button>
+          <a class="btn ghost" id="btn-whatsapp" href="#" target="_blank">Open in WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Basic nav
+    const navBtns = document.querySelectorAll('.nav-btn');
+    navBtns.forEach(b=>b.addEventListener('click',()=>{
+      document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      goTo(b.dataset.target);
+    }));
+
+    function goTo(id){
+      document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+      const el = document.getElementById(id);
+      if(el) el.classList.add('active');
+    }
+
+    // Gallery interaction
+    const thumbs = document.querySelectorAll('.thumb');
+    const viewer = document.getElementById('viewer');
+    const viewerImg = document.getElementById('viewer-img');
+    const viewerTitle = document.getElementById('viewer-title');
+    const viewerDesc = document.getElementById('viewer-desc');
+    const btnBack = document.getElementById('btn-back');
+    const btnWhatsapp = document.getElementById('btn-whatsapp');
+
+    thumbs.forEach(t=>{
+      t.addEventListener('click',()=>{
+        const src = t.dataset.src || t.querySelector('img').src;
+        const title = t.dataset.title || 'Untitled';
+        const desc = t.dataset.desc || '';
+        viewerImg.src = src;
+        viewerTitle.textContent = title;
+        viewerDesc.textContent = desc;
+        // Whatsapp message link that includes title
+        btnWhatsapp.href = `https://wa.me/YOUR_NUMBER?text=${encodeURIComponent(title + ' - ' + desc)}`;
+        viewer.classList.add('show');
+      })
+    })
+
+    btnBack.addEventListener('click',()=>{
+      viewer.classList.remove('show');
+    })
+
+    // click outside to close
+    viewer.addEventListener('click',(e)=>{
+      if(e.target === viewer) viewer.classList.remove('show');
+    })
+
+    // small keyboard navigation
+    document.addEventListener('keydown',(e)=>{
+      if(e.key==='Escape') viewer.classList.remove('show');
+    })
+
+    // nice tiny 3D tilt on mousemove (for the card area)
+    document.querySelectorAll('.card, .thumb').forEach(el=>{
+      el.addEventListener('mousemove',(ev)=>{
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width/2;
+        const cy = rect.top + rect.height/2;
+        const dx = ev.clientX - cx;
+        const dy = ev.clientY - cy;
+        const rx = (+1) * (dy / rect.height) * 8; // rotateX
+        const ry = (-1) * (dx / rect.width) * 12; // rotateY
+        el.style.transform = `translateZ(8px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+      });
+      el.addEventListener('mouseleave',()=>{
+        el.style.transform = '';
+      })
+    });
+
+    // small accessibility: set focusable buttons
+    document.querySelectorAll('button, a').forEach(x=>x.setAttribute('tabindex','0'));
+
+    // NOTE for you: replace 'YOUR_NUMBER' in WhatsApp links with your phone number (country code + number, e.g. 2507XXXXXXXX).
+  </script>
+</body>
+</html>
